@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WPS-V StoreFlow | Master Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg: #020205; --accent: #00f2ff; --glass: rgba(255, 255, 255, 0.03);
+            --border: rgba(0, 242, 255, 0.15); --text: #ffffff; --card: #0a0a0f;
+            --nav-bg: rgba(10, 10, 15, 0.8);
+        }
+        .light-theme {
+            --bg: #f4f6f8; --accent: #0055ff; --glass: #ffffff;
+            --border: rgba(0, 0, 0, 0.1); --text: #111111; --card: #ffffff;
+            --nav-bg: rgba(255, 255, 255, 0.9);
+        }
+        body {
+            background: var(--bg); color: var(--text); font-family: 'Space Grotesk', sans-serif;
+            margin: 0; padding-bottom: 80px; transition: 0.3s; overflow-x: hidden;
+        }
+
+        /* Tech Grid Animation */
+        #grid {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: linear-gradient(var(--border) 1px, transparent 1px),
+                              linear-gradient(90deg, var(--border) 1px, transparent 1px);
+            background-size: 40px 40px; z-index: -1; animation: move 20s linear infinite; opacity: 0.2;
+        }
+        @keyframes move { from { background-position: 0 0; } to { background-position: 0 400px; } }
+
+        /* Navigation Bars */
+        nav { 
+            padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; 
+            border-bottom: 1px solid var(--border); backdrop-filter: blur(15px); 
+            position: sticky; top: 0; z-index: 1000; background: var(--nav-bg); 
+        }
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; width: 100%; height: 65px;
+            background: var(--nav-bg); border-top: 1px solid var(--border);
+            display: flex; justify-content: space-around; align-items: center;
+            backdrop-filter: blur(15px); z-index: 1000;
+        }
+        .nav-item { 
+            display: flex; flex-direction: column; align-items: center; 
+            font-size: 0.7rem; color: var(--text); opacity: 0.6; cursor: pointer; transition: 0.3s;
+        }
+        .nav-item.active { opacity: 1; color: var(--accent); }
+
+        /* Screens */
+        .screen { display: none; padding: 20px; max-width: 600px; margin: 0 auto; animation: fadeIn 0.3s ease; }
+        .screen.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Form Elements */
+        input { 
+            background: rgba(255,255,255,0.05); border: 1px solid var(--border); 
+            color: var(--text); padding: 12px; border-radius: 10px; width: 100%; box-sizing: border-box; outline: none;
+        }
+        .light-theme input { background: #eee; }
+        .btn-prime { 
+            background: var(--accent); color: #000; border: none; padding: 12px; 
+            border-radius: 10px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px;
+        }
+
+        /* Currency Switcher Fix */
+        .currency-box { display: flex; gap: 10px; margin-bottom: 10px; position: relative; z-index: 50; }
+        .currency-wrap { display: flex; align-items: center; gap: 5px; color: var(--accent); font-weight: bold; cursor: pointer; padding: 12px; background: rgba(255,255,255,0.05); border-radius: 10px; border: 1px solid var(--border); min-width: 60px; justify-content: center;}
+        .currency-dropdown { position: absolute; top: 100%; left: 0; background: var(--card); border: 1px solid var(--border); border-radius: 8px; display: none; flex-direction: column; width: 80px; margin-top: 5px;}
+        .currency-dropdown.show { display: flex; }
+        .currency-opt { padding: 10px; text-align: center; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .currency-opt:hover { background: var(--accent); color: #000; }
+
+        /* Diary Tools */
+        .diary-header { display: flex; flex-direction: column; gap: 15px; margin-bottom: 15px; }
+        .diary-top-row { display: flex; justify-content: space-between; align-items: center; }
+        .diary-tools { display: flex; gap: 8px; flex-wrap: wrap; background: var(--glass); padding: 10px; border-radius: 10px; }
+        .tool-btn { background: transparent; border: 1px solid var(--border); color: var(--text); padding: 5px 10px; border-radius: 5px; cursor: pointer; }
+
+        /* Diary File Modal Fix */
+        #fileModal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: var(--card); padding: 20px; border-radius: 15px; border: 1px solid var(--accent); z-index: 3000; width: 85%; max-width: 350px; box-shadow: 0 0 50px rgba(0,0,0,0.8); }
+        #fileModal.active { display: block; }
+        .file-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 2999; }
+        .file-overlay.active { display: block; }
+        .file-list-item { padding: 12px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;}
+
+        /* Global Cards & Calc */
+        .card { background: var(--card); border: 1px solid var(--border); padding: 20px; border-radius: 15px; margin-bottom: 10px; position: relative; }
+        .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .calc-btn { padding: 15px; border-radius: 10px; border: 1px solid var(--border); background: var(--glass); color: var(--text); cursor: pointer; font-weight: bold;}
+    </style>
+</head>
+<body>
+
+<div id="grid"></div>
+
+<nav>
+    <div style="font-weight:700; letter-spacing:1px;">WPS-V <span style="color:var(--accent)">STOREFLOW</span></div>
+    <div style="display:flex; gap:15px;">
+        <i data-lucide="grid" onclick="toggleGrid()" style="cursor:pointer;"></i>
+        <i data-lucide="sun" onclick="toggleTheme()" style="cursor:pointer;"></i>
+    </div>
+</nav>
+
+<div class="bottom-nav">
+    <div class="nav-item active" id="nav-home" onclick="showScreen('home')">
+        <i data-lucide="home"></i><span>Shops</span>
+    </div>
+    <div class="nav-item" id="nav-calc" onclick="showScreen('calc')">
+        <i data-lucide="calculator"></i><span>Calc</span>
+    </div>
+    <div class="nav-item" id="nav-diary" onclick="showScreen('diary')">
+        <i data-lucide="book"></i><span>Diary</span>
+    </div>
+</div>
+
+<div id="home" class="screen active">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+        <h3>My Business Units</h3>
+        <i data-lucide="plus-circle" onclick="addShop()" style="color:var(--accent); cursor:pointer;"></i>
+    </div>
+    <div id="shopList"></div>
+</div>
+
+<div id="ledger" class="screen">
+    <h3 id="currentShopName" style="color:var(--accent)">-</h3>
+    <div class="card">
+        <input type="text" id="custName" placeholder="Customer Name" style="margin-bottom:10px">
+        
+        <div class="currency-box">
+            <div class="currency-wrap" onclick="toggleCurrency()">
+                <span id="currSymbol">₹</span> <i data-lucide="chevron-down" size="14"></i>
+                <div class="currency-dropdown" id="currDropdown">
+                    <div class="currency-opt" onclick="setCurrency('₹', event)">₹</div>
+                    <div class="currency-opt" onclick="setCurrency('$', event)">$</div>
+                    <div class="currency-opt" onclick="setCurrency('€', event)">€</div>
+                </div>
+            </div>
+            <input type="number" id="amount" placeholder="Amount">
+        </div>
+
+        <button class="btn-prime" onclick="confirmEntry()">SUBMIT</button>
+    </div>
+    <div id="entryList"></div>
+</div>
+
+<div id="calc" class="screen">
+    <h3>Quick Calculator</h3>
+    <input type="text" id="calcDisplay" readonly style="font-size:2rem; text-align:right; margin-bottom:15px; height:60px;">
+    <div class="calc-grid">
+        <button class="calc-btn" onclick="calcClear()">C</button>
+        <button class="calc-btn" style="color:var(--accent)" onclick="calcPush('/')">/</button>
+        <button class="calc-btn" style="color:var(--accent)" onclick="calcPush('*')">*</button>
+        <button class="calc-btn" style="color:var(--accent)" onclick="calcPop()">←</button>
+        <button class="calc-btn" onclick="calcPush('7')">7</button>
+        <button class="calc-btn" onclick="calcPush('8')">8</button>
+        <button class="calc-btn" onclick="calcPush('9')">9</button>
+        <button class="calc-btn" style="color:var(--accent)" onclick="calcPush('-')">-</button>
+        <button class="calc-btn" onclick="calcPush('4')">4</button>
+        <button class="calc-btn" onclick="calcPush('5')">5</button>
+        <button class="calc-btn" onclick="calcPush('6')">6</button>
+        <button class="calc-btn" style="color:var(--accent)" onclick="calcPush('+')">+</button>
+        <button class="calc-btn" onclick="calcPush('1')">1</button>
+        <button class="calc-btn" onclick="calcPush('2')">2</button>
+        <button class="calc-btn" onclick="calcPush('3')">3</button>
+        <button class="calc-btn" style="background:var(--accent); color:#000;" onclick="calcResult()">=</button>
+        <button class="calc-btn" style="grid-column: span 2" onclick="calcPush('0')">0</button>
+        <button class="calc-btn" onclick="calcPush('.')">.</button>
+    </div>
+</div>
+
+<div id="diary" class="screen">
+    <div class="diary-header">
+        <div class="diary-top-row">
+            <input type="text" id="fileName" placeholder="Entry Title..." style="width:60%; border:none; border-bottom:1px solid var(--accent); background:transparent; font-weight:bold;">
+            <div style="display:flex; gap:10px;">
+                <i data-lucide="folder-open" onclick="toggleFileModal()" style="cursor:pointer; color:var(--accent);"></i>
+                <i data-lucide="file-plus" onclick="newDiary()" style="cursor:pointer;"></i>
+            </div>
+        </div>
+        <div class="diary-tools">
+            <button class="tool-btn" onmousedown="event.preventDefault(); formatDoc('bold')">B</button>
+            <button class="tool-btn" onmousedown="event.preventDefault(); formatDoc('italic')">I</button>
+            <button class="tool-btn" onmousedown="event.preventDefault(); formatDoc('underline')">U</button>
+        </div>
+    </div>
+    <div id="diaryEditor" contenteditable="true" style="min-height:300px; background:var(--card); border:1px solid var(--border); padding:15px; border-radius:10px; outline:none;"></div>
+    <button class="btn-prime" onclick="saveDiary()">SAVE ENTRY</button>
+</div>
+
+<div class="file-overlay" id="fileOverlay" onclick="toggleFileModal()"></div>
+<div id="fileModal">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+        <h3 style="margin:0; color:var(--accent);">Saved Notes</h3>
+        <i data-lucide="x" onclick="toggleFileModal()" style="cursor:pointer;"></i>
+    </div>
+    <div id="fileList" style="max-height:250px; overflow-y:auto;"></div>
+</div>
+
+<script>
+    lucide.createIcons();
+    let currentShop = "";
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        document.getElementById('nav-' + (id==='ledger'?'home':id)).classList.add('active');
+        if(id === 'home') renderShops();
+    }
+
+    function toggleTheme() { document.body.classList.toggle('light-theme'); }
+    function toggleGrid() { 
+        const g = document.getElementById('grid');
+        g.style.display = g.style.display === 'none' ? 'block' : 'none';
+    }
+
+    // --- Shop & Ledger Logic ---
+    let shops = JSON.parse(localStorage.getItem('wps_shops')) || [];
+    function renderShops() {
+        const list = document.getElementById('shopList');
+        if(shops.length === 0) list.innerHTML = '<p style="opacity:0.5; text-align:center;">Click + to add a shop.</p>';
+        else list.innerHTML = shops.map((s, i) => `
+            <div class="card" onclick="openShop('${s.name}')">
+                <div style="font-weight:bold;">${s.name}</div>
+                <div style="font-size:0.7rem; opacity:0.5;">Manage Credits</div>
+                <i data-lucide="trash-2" onclick="event.stopPropagation(); deleteShop(${i})" style="position:absolute; right:15px; top:20px; color:#ff4444; width:18px;"></i>
+            </div>
+        `).join('');
+        lucide.createIcons();
+    }
+    function addShop() {
+        const n = prompt("Shop Name:");
+        if(n) { shops.push({name: n, entries: []}); localStorage.setItem('wps_shops', JSON.stringify(shops)); renderShops(); }
+    }
+    function deleteShop(i) { shops.splice(i, 1); localStorage.setItem('wps_shops', JSON.stringify(shops)); renderShops(); }
+    function openShop(name) { currentShop = name; document.getElementById('currentShopName').innerText = name; showScreen('ledger'); renderEntries(); }
+
+    // --- Currency Logic Fix ---
+    function toggleCurrency() { document.getElementById('currDropdown').classList.toggle('show'); }
+    function setCurrency(s, e) { 
+        e.stopPropagation(); 
+        document.getElementById('currSymbol').innerText = s; 
+        document.getElementById('currDropdown').classList.remove('show'); 
+    }
+
+    function confirmEntry() {
+        const name = document.getElementById('custName').value;
+        const amt = document.getElementById('amount').value;
+        const sym = document.getElementById('currSymbol').innerText; // Fetch chosen symbol
+        if(!name || !amt) return;
+        const idx = shops.findIndex(s => s.name === currentShop);
+        shops[idx].entries.unshift({name, amt, sym, date: new Date().toLocaleDateString()});
+        localStorage.setItem('wps_shops', JSON.stringify(shops));
+        document.getElementById('custName').value = ''; document.getElementById('amount').value = '';
+        renderEntries();
+    }
+
+    function renderEntries() {
+        const shop = shops.find(s => s.name === currentShop);
+        document.getElementById('entryList').innerHTML = shop.entries.map((e, index) => `
+            <div style="display:flex; justify-content:space-between; padding:15px; border-bottom:1px solid var(--border); align-items:center;">
+                <div>
+                    <div style="font-weight:bold;">${e.name}</div>
+                    <div style="font-size:0.7rem; opacity:0.5;">${e.date}</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:15px;">
+                    <span style="color:var(--accent); font-weight:bold;">${e.sym}${e.amt}</span>
+                    <i data-lucide="trash-2" onclick="deleteEntry(${index})" style="color:#ff4444; cursor:pointer; width:16px;"></i>
+                </div>
+            </div>
+        `).join('');
+        lucide.createIcons();
+    }
+    
+    function deleteEntry(index) {
+        const shopIdx = shops.findIndex(s => s.name === currentShop);
+        shops[shopIdx].entries.splice(index, 1);
+        localStorage.setItem('wps_shops', JSON.stringify(shops));
+        renderEntries();
+    }
+
+    // --- Calc Logic ---
+    const disp = document.getElementById('calcDisplay');
+    function calcPush(v) { disp.value += v; }
+    function calcClear() { disp.value = ''; }
+    function calcPop() { disp.value = disp.value.slice(0, -1); }
+    function calcResult() { try { disp.value = eval(disp.value); } catch { disp.value = 'Error'; } }
+
+    // --- Diary File List Logic Fix ---
+    function formatDoc(cmd) { document.execCommand(cmd, false, null); }
+    function saveDiary() {
+        const name = document.getElementById('fileName').value || "Untitled";
+        let diaries = JSON.parse(localStorage.getItem('wps_notes')) || [];
+        const idx = diaries.findIndex(d => d.name === name);
+        if(idx > -1) diaries[idx].content = document.getElementById('diaryEditor').innerHTML;
+        else diaries.push({name, content: document.getElementById('diaryEditor').innerHTML});
+        localStorage.setItem('wps_notes', JSON.stringify(diaries));
+        alert("Entry Saved!");
+    }
+    function newDiary() { document.getElementById('fileName').value = ""; document.getElementById('diaryEditor').innerHTML = ""; }
+    
+    function toggleFileModal() { 
+        document.getElementById('fileModal').classList.toggle('active'); 
+        document.getElementById('fileOverlay').classList.toggle('active'); 
+        renderFiles(); 
+    }
+    function renderFiles() {
+        let diaries = JSON.parse(localStorage.getItem('wps_notes')) || [];
+        const list = document.getElementById('fileList');
+        if(diaries.length === 0) { list.innerHTML = '<p style="opacity:0.5;">No saved files.</p>'; return; }
+        list.innerHTML = diaries.map((d, i) => `
+            <div class="file-list-item">
+                <span style="font-weight:bold; cursor:pointer; flex-grow:1;" onclick="loadDiaryFile('${d.name}')">${d.name}</span>
+                <i data-lucide="trash-2" onclick="deleteDiaryFile(${i})" style="color:#ff4444; cursor:pointer; width:16px;"></i>
+            </div>
+        `).join('');
+        lucide.createIcons();
+    }
+    function loadDiaryFile(name) {
+        let diaries = JSON.parse(localStorage.getItem('wps_notes')) || [];
+        const file = diaries.find(d => d.name === name);
+        if(file) { document.getElementById('fileName').value = file.name; document.getElementById('diaryEditor').innerHTML = file.content; }
+        toggleFileModal();
+    }
+    function deleteDiaryFile(i) {
+        let diaries = JSON.parse(localStorage.getItem('wps_notes')) || [];
+        diaries.splice(i, 1);
+        localStorage.setItem('wps_notes', JSON.stringify(diaries));
+        renderFiles();
+    }
+
+    renderShops();
+</script>
+</body>
+</html>
